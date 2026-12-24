@@ -3,7 +3,7 @@
 // - offline.html：完整单文件，本地双击与「分享文件」都用它
 // - diagnose.html：网页版加诊断面板，用来排查内置浏览器的兼容问题
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { build, transform } from 'esbuild';
 
@@ -13,7 +13,15 @@ const OUT = join(root, 'public');
 const ASSETS = join(OUT, 'assets');
 /** 与 gesture.js 里 Worker 解包的顺序一致 */
 const HAND_ASSETS = ['hand/loader.js.lzma', 'hand/vision.wasm.lzma', 'hand/hand-landmarker.task.lzma'];
-const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.js': 'text/javascript' };
+const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+/** 内置照片：src/photos/seed/ 下的图片按文件名排好，直接挂上树 */
+const SEED = src('photos/seed');
+const SEED_PHOTOS = existsSync(SEED)
+  ? readdirSync(SEED)
+      .filter((name) => /\.(jpe?g|png|webp)$/i.test(name))
+      .sort()
+      .map((name) => [name, readFileSync(join(SEED, name))])
+  : [];
 
 const text = (name) => readFileSync(src(name), 'utf8').replace(/\r\n/g, '\n');
 const mb = (page) => `${(Buffer.byteLength(page) / 1024 / 1024).toFixed(2)} MB`;
@@ -75,6 +83,7 @@ function page(offline) {
   const parts = {
     styles: `<style>${css}</style>`,
     gesture: script(JSON.stringify({ imports: { '@xmas/gesture': place('hand/gesture.js', gesture) } }), ' type="importmap"'),
+    photos: script(`globalThis.__xmasPhotos=${JSON.stringify(SEED_PHOTOS.map(([name, bytes]) => place(name, bytes)))}`),
     main: script(main, ' type="module"'),
     hand: handAssets(offline),
     // 分享文件时靠这个标签找到插入礼物的位置，写法与 runtime.js 的 RUNTIME 一致

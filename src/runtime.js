@@ -177,31 +177,14 @@
   }
   ready.then((settings) => settings && restore(settings));
 
-  // 祝福语：显示在标题下面，从工具栏的「祝福语」打开底部的输入框来写，边写边显示
+  // 祝福语：之前写好的那一句仍然显示在标题下面（来自本地存储或收到的礼物），不再提供修改入口
   const greeting = tree?.querySelector('[data-greeting]');
-  const greetingInput = tree?.querySelector('[data-greeting-input]');
   const showGreeting = (text) => {
     if (!greeting) return;
     greeting.textContent = text;
     greeting.hidden = !text;
   };
   ready.then(() => showGreeting(tidy(recall(GREETING))));
-  const writing = (open) => {
-    if (!tree || !greetingInput) return;
-    tree.toggleAttribute('data-writing', open);
-    if (!open) return greetingInput.blur();
-    tree.querySelector('[popover]:popover-open')?.hidePopover();
-    greetingInput.value = tidy(recall(GREETING));
-    greetingInput.focus();
-  };
-  greetingInput?.addEventListener('input', () => {
-    const text = tidy(greetingInput.value);
-    remember(GREETING, text);
-    // 正在写的字直接出现，不再等出场动画
-    if (greeting) greeting.dataset.live = '';
-    showGreeting(text);
-  });
-  greetingInput?.addEventListener('keydown', (event) => (event.key === 'Enter' || event.key === 'Escape') && writing(false));
 
   // 配色（极昼）与背景（雪景）固定在页面上，不再提供切换
 
@@ -361,27 +344,4 @@
     }
     if (giftId && !embedded) await moveTo({ ...gift, id });
   }
-
-  let busy = false;
-  const run = (task) => async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      await task();
-    } catch (error) {
-      console.error(error);
-      note('没成功，再试一次');
-    } finally {
-      busy = false;
-    }
-  };
-  const actions = { export: run(exportFile), share: run(shareLink), greeting: () => writing(true), 'greeting-done': () => writing(false) };
-
-  // 本地双击打开时没有服务器，收起分享链接
-  if (!online) document.querySelector('[data-action="share"]')?.remove();
-
-  document.addEventListener('click', (event) => {
-    const button = event.target instanceof Element && event.target.closest('[data-action="export"], [data-action="share"], [data-action="greeting"], [data-action="greeting-done"]');
-    if (button) actions[button.dataset.action]();
-  });
 })();

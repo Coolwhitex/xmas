@@ -58,16 +58,8 @@
     <div class="dock" data-ui-stage>
       <div class="toolbar" role="toolbar" aria-label="圣诞树" data-ui-toolbar>
         <button type="button" class="pill" data-action="gesture" aria-pressed="false" data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11.5V5.5a1.5 1.5 0 0 1 3 0v5"/><path d="M11 10V4a1.5 1.5 0 0 1 3 0v6"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5c0 4.1-2.9 7-6.6 7-2.4 0-4-1.1-5.3-3.1L3.4 13.6a1.5 1.5 0 0 1 2.5-1.6L8 14.5"/></svg>手势</button>
-        <button type="button" class="pill" data-action="greeting" data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.4L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.4 19 4 20Z"/><path d="M14.6 6l3.4 3.4"/></svg>祝福语</button>
-        <!-- 照片和视频挂上树 -->
-        <input class="visually-hidden" type="file" accept="image/*,video/*" multiple tabindex="-1" aria-hidden="true" data-upload-input data-ui-toolbar>
       </div>
     </div>
-    <!-- 添加照片：左下方一张空白的拍立得，点一下选照片；把文件拖到画面上也能加 -->
-    <button type="button" class="adder" data-action="upload" data-ui-stage aria-label="添加照片或视频">
-      <span class="adder-shot" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></span>
-      <span class="adder-note" aria-hidden="true">添加照片</span>
-    </button>
     <!-- 全屏：固定在右下角 -->
     <button type="button" class="screen-btn" data-action="fullscreen" aria-pressed="false" aria-label="全屏" title="全屏">
       <span class="when-window" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg></span>
@@ -76,20 +68,14 @@
     <button type="button" class="pill reveal" data-action="clean" data-ui-pill>显示界面</button>
     <div class="tray" data-ui-stage>
       <p class="toast" role="status" data-toast data-ui-stage></p>
-      <div class="writer" data-ui-stage>
-        <input class="note" type="text" maxlength="30" enterkeyhint="done" placeholder="写一句祝福，显示在标题下面" aria-label="祝福语" autocomplete="off" data-greeting-input data-ui-stage>
-        <button type="button" class="pill" data-action="greeting-done" data-ui-pill>好了</button>
-      </div>
       <div class="focus-bar" data-ui-stage>
         <input class="note" type="text" maxlength="20" placeholder="在照片下面写点什么" aria-label="照片下面的字" autocomplete="off" data-caption-input data-ui-stage>
         <button type="button" class="pill" data-action="release" data-ui-pill>放回</button>
         <button type="button" class="pill remove" data-action="remove" data-ui-pill>取下</button>
       </div>
     </div>
-    <div class="drop" aria-hidden="true" data-ui-stage>
-      <p data-ui-stage>松手，交给这棵树</p>
-    </div>
   </xmas-tree>
+  <!-- build:photos -->
   <!-- build:main -->
   <!-- build:hand -->
   <!-- build:runtime -->

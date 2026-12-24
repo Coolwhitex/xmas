@@ -73,8 +73,21 @@ export class Gallery {
   }
 
   async restore() {
-    const photos = await loadPhotos().catch(() => []);
-    for (const media of photos.slice(0, MAX_CARDS)) await this.#hang({ kind: media.kind, media }).catch(() => {});
+    // 内置照片：src/photos/seed/ 里的图片由构建脚本塞进 __xmasPhotos，按顺序直接挂上树
+    const seed = globalThis.__xmasPhotos;
+    if (seed?.length) {
+      for (const [index, url] of seed.slice(0, MAX_CARDS).entries()) {
+        try {
+          const blob = await (await fetch(url)).blob();
+          await this.#hang({ kind: 'photo', media: { id: `seed-${index}`, kind: 'photo', blob, caption: '', added: index } });
+        } catch {
+          // 读不出来的跳过
+        }
+      }
+    } else {
+      const photos = await loadPhotos().catch(() => []);
+      for (const media of photos.slice(0, MAX_CARDS)) await this.#hang({ kind: media.kind, media }).catch(() => {});
+    }
     if (!this.#cards.length) await this.#hangGreetings();
   }
 

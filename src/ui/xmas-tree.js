@@ -1,7 +1,6 @@
 // <xmas-tree>：把舞台、渲染器、照片、声音、手势和按钮接在一起。界面的样子全由元素上的 data-* 属性决定，样式在 styles/app.css
 import { loadCardFonts, setCardColors } from '../photos/card-face.js';
 import { Gallery } from '../photos/gallery.js';
-import { toPhoto } from '../photos/storage.js';
 import { FLAMES } from '../scene/decor.js';
 import { clamp01, smooth } from '../scene/math.js';
 import { createParticles } from '../scene/particles.js';
@@ -13,7 +12,6 @@ import { MESSAGES } from './messages.js';
 import { Pointer } from './pointer.js';
 
 const MAX_PIXEL_RATIO = 2;
-const MAX_VIDEO = 80 * 1024 * 1024;
 /** 点中星星、手势够到照片的范围，占画面高度的比例 */
 const STAR_REACH = 0.07;
 const HAND_REACH = 0.24;
@@ -125,42 +123,6 @@ export class XmasTree extends HTMLElement {
       { signal },
     );
     caption?.addEventListener('keydown', (event) => event.key === 'Enter' && caption.blur(), { signal });
-
-    for (const input of this.querySelectorAll('[data-upload-input]'))
-      input.addEventListener(
-        'change',
-        () => {
-          const files = [...input.files];
-          input.value = '';
-          this.#receive(files);
-        },
-        { signal },
-      );
-    this.addEventListener(
-      'dragover',
-      (event) => {
-        if (!event.dataTransfer?.types.includes('Files')) return;
-        event.preventDefault();
-        this.dataset.drop = '';
-      },
-      { signal },
-    );
-    this.addEventListener(
-      'dragleave',
-      (event) => {
-        if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) delete this.dataset.drop;
-      },
-      { signal },
-    );
-    this.addEventListener(
-      'drop',
-      (event) => {
-        event.preventDefault();
-        delete this.dataset.drop;
-        this.#receive([...(event.dataTransfer?.files ?? [])]);
-      },
-      { signal },
-    );
   }
 
   // 每一帧
@@ -292,10 +254,9 @@ export class XmasTree extends HTMLElement {
 
   // 按钮
 
-  /** data-action 对应的动作；祝福语在 runtime.js */
+  /** data-action 对应的动作 */
   #actions = {
     mode: () => this.#toggleMode(),
-    upload: () => this.querySelector('[data-upload-input]').click(),
     gesture: () => this.#toggleHand(),
     music: () => this.#toggleMusic(),
     fullscreen: () => this.#toggleFullscreen(),
@@ -389,35 +350,6 @@ export class XmasTree extends HTMLElement {
     const layer = this.#stage.layerOf(this.#stage.focused);
     this.#putBack();
     if (layer !== undefined) this.#gallery.enqueue(() => this.#gallery.remove(layer));
-  }
-
-  /** 收下选中或拖进来的文件：照片和视频挂上树 */
-  #receive(files) {
-    this.#gallery.enqueue(async () => {
-      const pictures = files.filter((file) => /^(image|video)\//.test(file.type));
-      if (pictures.length) await this.#hang(pictures);
-    });
-  }
-
-  async #hang(files) {
-    const gallery = this.#gallery;
-    const { room } = gallery;
-    if (room <= 0) return this.#notify(MESSAGES.full);
-    const fitting = files.filter((file) => !file.type.startsWith('video/') || file.size <= MAX_VIDEO);
-    const photos = [];
-    for (const file of fitting.slice(0, room)) {
-      try {
-        photos.push(await toPhoto(file));
-      } catch {
-        // 读不出来的跳过，全都读不出来时下面会提示
-      }
-    }
-    this.#putBack();
-    const hung = photos.length ? await gallery.add(photos) : 0;
-    const tooLarge = fitting.length < files.length && MESSAGES.tooLarge;
-    if (!hung) return this.#notify(tooLarge || MESSAGES.unreadable);
-    const full = fitting.length > room && MESSAGES.full;
-    this.#notify([MESSAGES.added(hung), tooLarge || full].filter(Boolean).join('，'));
   }
 
   // 声音：八音盒的默认曲目，点右上角的音符开关
