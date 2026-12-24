@@ -10,7 +10,6 @@
   const THEME = 'xmas-theme';
   const PALETTE = 'xmas-palette';
   const SCENE = 'xmas-scene';
-  const VIEW = 'xmas-view';
   const CAMERA_COLOR = 'xmas-camera-color';
   const RUNTIME = '<script id="xmas-gift-runtime">';
   const SHARE_LIMIT = 30 * 1024 * 1024;
@@ -135,7 +134,6 @@
     remember(THEME, gift.theme ?? '');
     remember(PALETTE, gift.palette ?? '');
     remember(SCENE, gift.scene ?? '');
-    remember(VIEW, gift.view ?? '');
     remember(GIFT, gift.id);
     return settled(gift);
   }
@@ -179,17 +177,13 @@
   }
   ready.then((settings) => settings && restore(settings));
 
-  // 祝福语：显示在标题下面，从「更多」里打开底部的输入框来写，边写边显示
+  // 祝福语：显示在标题下面，从工具栏的「祝福语」打开底部的输入框来写，边写边显示
   const greeting = tree?.querySelector('[data-greeting]');
   const greetingInput = tree?.querySelector('[data-greeting-input]');
-  const cardGreeting = tree?.querySelector('[data-card-greeting]');
-  const CARD_GREETING = '愿所有美好都如约而至。';
   const showGreeting = (text) => {
-    if (greeting) {
-      greeting.textContent = text;
-      greeting.hidden = !text;
-    }
-    if (cardGreeting) cardGreeting.textContent = text || CARD_GREETING;
+    if (!greeting) return;
+    greeting.textContent = text;
+    greeting.hidden = !text;
   };
   ready.then(() => showGreeting(tidy(recall(GREETING))));
   const writing = (open) => {
@@ -209,105 +203,7 @@
   });
   greetingInput?.addEventListener('keydown', (event) => (event.key === 'Enter' || event.key === 'Escape') && writing(false));
 
-  // 主题：五套预设或自定义。自定义只挑树、灯光、点缀、天空四个主色，整套配色由树的脚本推出来
-  // 选择记在本地，打开礼物时换成送礼人的那套；树和界面按 data-theme 与 data-palette 换色
-  const HEX = /^#[0-9a-f]{6}$/i;
-  const picks = [...(tree?.querySelectorAll('[data-theme-pick]') ?? [])];
-  const tones = [...(tree?.querySelectorAll('[data-tone]') ?? [])];
-  const custom = picks.find((pick) => pick.dataset.themePick === 'custom');
-  const themes = picks.map((pick) => pick.dataset.themePick);
-  const validPalette = (text) => {
-    const colors = String(text ?? '').split(',');
-    return colors.length === tones.length && colors.every((color) => HEX.test(color)) ? colors.join(',') : null;
-  };
-  const keysOf = (id) => picks.find((pick) => pick.dataset.themePick === id)?.dataset.keys;
-  const useTheme = (saved, palette) => {
-    if (!tree || !themes.length) return;
-    // 换掉的旧主题：以前选过或分享过的跟着换成新的
-    const id = { champagne: 'blossom', pine: 'polar' }[saved] ?? saved;
-    let theme = themes.includes(id) ? id : themes[0];
-    const colors = theme === 'custom' ? validPalette(palette) : null;
-    if (theme === 'custom' && !colors) theme = themes[0];
-    tree.dataset.theme = theme;
-    if (colors) tree.dataset.palette = colors;
-    else delete tree.dataset.palette;
-    for (const pick of picks) pick.setAttribute('aria-pressed', String(pick.dataset.themePick === theme));
-    // 取色器只在选中自定义时展开，上次自定义过就接着改，没有就从眼前这套开始
-    const shown = (colors ?? keysOf(theme) ?? '').split(',');
-    tones.forEach((tone, index) => shown[index] && (tone.value = shown[index]));
-    const swatch = validPalette(recall(PALETTE)) ?? colors;
-    if (custom && swatch) swatch.split(',').forEach((color, index) => custom.style.setProperty('--c' + index, color));
-  };
-  const savedTheme = () => useTheme(recall(THEME), recall(PALETTE));
-  savedTheme();
-  ready.then(savedTheme);
-  const choose = (id, palette) => {
-    remember(THEME, id);
-    if (palette) remember(PALETTE, palette);
-    useTheme(id, palette);
-  };
-  for (const pick of picks)
-    pick.addEventListener('click', () => {
-      const id = pick.dataset.themePick;
-      if (id !== 'custom') return choose(id);
-      choose('custom', validPalette(recall(PALETTE)) ?? keysOf(tree.dataset.theme) ?? keysOf(themes[0]));
-    });
-  for (const tone of tones) tone.addEventListener('input', () => choose('custom', tones.map((t) => t.value).join(',')));
-
-  // 背景场景：与主题一样记在本地、随礼物带过去。画法在 src/scenes.glsl
-  const places = [...(tree?.querySelectorAll('[data-scene-pick]') ?? [])];
-  const useScene = (id) => {
-    if (!places.length) return;
-    const chosen = places.find((place) => place.dataset.scenePick === id) ?? places[0];
-    tree.dataset.scene = chosen.dataset.scenePick;
-    for (const place of places) place.setAttribute('aria-pressed', String(place === chosen));
-  };
-  const savedScene = () => useScene(recall(SCENE));
-  savedScene();
-  ready.then(savedScene);
-  for (const place of places)
-    place.addEventListener('click', () => {
-      remember(SCENE, place.dataset.scenePick);
-      savedScene();
-    });
-
-  // 展示模式：星河（原项目的光雕树）与贺卡（冷杉贺卡）。选择记在本地，也随礼物带过去
-  const viewPicks = [...(tree?.querySelectorAll('[data-view-pick]') ?? [])];
-  let viewChosen = false;
-  const useView = (value) => {
-    if (!tree) return;
-    const view = value === 'card' ? 'card' : 'star';
-    tree.dataset.view = view;
-    for (const pick of viewPicks) pick.setAttribute('aria-pressed', String(pick.dataset.viewPick === view));
-  };
-  const savedView = () => {
-    if (!viewChosen) useView(recall(VIEW));
-  };
-  savedView();
-  ready.then(savedView);
-  for (const pick of viewPicks)
-    pick.addEventListener('click', () => {
-      viewChosen = true;
-      useView(pick.dataset.viewPick);
-      remember(VIEW, tree.dataset.view);
-      // 片头还在放时切去贺卡，就把原树的片头收掉，回来时不至于停在半路
-      if (tree.dataset.view === 'card' && 'opening' in tree.dataset) {
-        delete tree.dataset.opening;
-        tree.dispatchEvent(new Event('xmas-opening-end'));
-      }
-    });
-
-  // 调主题时只留配色面板，其他界面藏起来；点完成或按 Esc 回去。面板开关都会触发 toggle，状态只在这里同步
-  const panel = tree?.querySelector('.theme-panel');
-  const theming = (on) => {
-    if (!panel || panel.matches(':popover-open') === on) return;
-    if (on) tree.querySelector('#xmas-settings:popover-open')?.hidePopover();
-    on ? panel.showPopover() : panel.hidePopover();
-  };
-  panel?.addEventListener('toggle', (event) => tree.toggleAttribute('data-theming', event.newState === 'open'));
-  tree?.querySelector('[data-theme-open]')?.addEventListener('click', () => theming(true));
-  panel?.querySelector('[data-theme-done]')?.addEventListener('click', () => theming(false));
-  document.addEventListener('keydown', (event) => event.key === 'Escape' && theming(false));
+  // 配色（极昼）与背景（雪景）固定在页面上，不再提供切换
 
   // 摄像头画面默认黑白，小窗右下角的圆点切换彩色；只是显示效果，识别始终用原始画面。选择记在本地，不随礼物分享
   const cameraColor = tree?.querySelector('[data-lens-color]');
@@ -327,7 +223,7 @@
   // 片头：标题和祝福语先在画面中间写出来，树聚好后停在微光里等着；写完稍停，文字滑回原位，树同时点亮
   // 点一下屏幕或按键直接跳过；减弱动效时不放片头，树画不出来时立刻结束
   const intro = tree?.querySelector('.intro');
-  if (intro && matchMedia('(prefers-reduced-motion: no-preference)').matches && tree?.dataset.view !== 'card') {
+  if (intro && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     const GATHER = 1200;
     const HOLD = { greeting: 900, title: 200 };
     const GLIDE = 1100;
@@ -386,7 +282,6 @@
       theme: tree?.dataset.theme,
       palette: tree?.dataset.palette,
       scene: tree?.dataset.scene,
-      view: tree?.dataset.view,
       settings: { music: pressed('music') },
     };
   }

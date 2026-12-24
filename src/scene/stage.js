@@ -375,6 +375,26 @@ export class Stage {
     return star !== null && Math.hypot(star[0] - x, star[1] - y) < radius;
   }
 
+  /** 画布上这一点是否落在树上：把树近似成朝上的圆锥，按投影后的上下端点和底宽来判 */
+  hitsTree(x, y) {
+    const top = this.#project([0, TREE.base + TREE.height, 0]);
+    const base = this.#project([0, TREE.base, 0]);
+    if (!top || !base) return false;
+    const height = base[1] - top[1];
+    if (height < 1) return false;
+    const t = (y - top[1]) / height;
+    if (t < -0.06 || t > 1.04) return false;
+    let half = 0;
+    for (const angle of [0, Math.PI / 2]) {
+      const p = this.#project([Math.cos(angle) * TREE.radius, TREE.base, Math.sin(angle) * TREE.radius]);
+      if (p) half = Math.max(half, Math.abs(p[0] - base[0]));
+    }
+    if (!half) return false;
+    const k = clamp01(t);
+    const center = top[0] + (base[0] - top[0]) * k;
+    return Math.abs(x - center) <= half * k * 1.08 + height * 0.02;
+  }
+
   /** 离这一点最近、且在 radius 以内的照片，没有返回 -1 */
   nearest(x, y, radius) {
     let found = -1;

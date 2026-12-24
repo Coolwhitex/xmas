@@ -171,7 +171,7 @@ xmas-tree[data-gesture='pinch'] [data-ui-lens][data-g='pinch'] {
   font-family:
     Pinyon Script,
     cursive;
-  font-size: clamp(3.6rem, 2.2rem + 5.6vw, 7.8rem);
+  font-size: clamp(3.2rem, 2rem + 4.6vw, 6.6rem);
   font-weight: 400;
   line-height: 1;
   display: grid;
@@ -335,10 +335,6 @@ span[data-ui-toolbar] {
   align-items: center;
   gap: inherit;
   display: inline-flex;
-}
-xmas-tree:not([data-mode='galaxy']) .when-galaxy[data-ui-toolbar],
-xmas-tree[data-mode='galaxy'] .when-tree[data-ui-toolbar] {
-  display: none;
 }
 @keyframes breathe {
   50% {
@@ -504,8 +500,75 @@ body {
   width: 1rem;
   color: var(--gold);
 }
+.top-end {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+/* 右上角的音乐开关：静音时是带斜线的音符，播放时整个按钮亮成金色 */
+.sound-toggle {
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #f6efe4e6;
+  background: linear-gradient(#ffffff16, #ffffff08);
+  border: 1px solid #ffffff21;
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px #ffffff1f,
+    0 8px 22px #00000047;
+  cursor: pointer;
+  transition:
+    color 0.25s,
+    background 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s,
+    translate 0.25s var(--ease);
+}
+.sound-toggle:hover {
+  color: #fff;
+  background-color: #ffffff14;
+}
+.sound-toggle:active {
+  translate: 0 1px;
+}
+.sound-toggle:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+.sound-toggle span {
+  display: inline-flex;
+  align-items: center;
+}
+.sound-toggle svg {
+  width: 1.08rem;
+  height: 1.08rem;
+  display: block;
+}
+.sound-toggle .sound-on {
+  display: none;
+}
+.sound-toggle[aria-pressed='true'] {
+  color: #1b140b;
+  background: linear-gradient(#fff4d3, #e5bd75);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px #ffffffc4,
+    0 2px 16px #e5bd7559;
+}
+.sound-toggle[aria-pressed='true'] .sound-on {
+  display: inline-flex;
+}
+.sound-toggle[aria-pressed='true'] .sound-off {
+  display: none;
+}
 .intro[data-ui-stage] {
-  bottom: var(--edge);
+  top: clamp(6.5rem, 19vh, 12.5rem);
   left: var(--gutter);
   pointer-events: none;
   max-width: 34rem;
@@ -575,7 +638,8 @@ body {
   }
 }
 .stage[data-ui-stage][data-opening] :is(.top, .corner)[data-ui-stage],
-.stage[data-ui-stage][data-ready][data-opening] .dock[data-ui-stage] {
+.stage[data-ui-stage][data-ready][data-opening] :is(.dock, .adder, .screen-btn)[data-ui-stage],
+.stage[data-ui-stage][data-ready][data-opening] .screen-btn {
   opacity: 0;
   visibility: hidden;
 }
@@ -612,7 +676,7 @@ body {
   padding: 0.5rem 0.75rem;
   display: grid;
 }
-xmas-tree[data-theming] :is(.top, .intro, .corner, .frame, .writer, .toolbar > .pill, .reveal) {
+xmas-tree[data-theming] :is(.top, .intro, .corner, .frame, .writer, .toolbar > .pill, .reveal, .adder, .screen-btn) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -847,7 +911,8 @@ xmas-tree[data-theme='custom'] .theme-panel .scenes {
   right: var(--gutter);
 }
 .dock[data-ui-stage] {
-  right: var(--gutter);
+  /* 右下角留给全屏图标，工具栏停在它左边 */
+  right: calc(var(--gutter) + 3.4rem);
   bottom: var(--edge);
 }
 .dock[data-ui-stage],
@@ -863,7 +928,161 @@ xmas-tree[data-theme='custom'] .theme-panel .scenes {
   opacity: 1;
   visibility: visible;
 }
-.stage[data-ui-stage][data-focus] .dock[data-ui-stage] {
+.stage[data-ui-stage][data-focus] .dock[data-ui-stage],
+.stage[data-ui-stage][data-focus] :is(.adder, .screen-btn) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* 添加照片：左下角一张空白的拍立得，点一下选照片 */
+.adder[data-ui-stage] {
+  position: absolute;
+  z-index: 34;
+  left: var(--gutter);
+  bottom: var(--edge);
+  width: clamp(5.6rem, 7.2vw, 7rem);
+  aspect-ratio: 4 / 4.6;
+  padding: 0.42rem 0.42rem 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: linear-gradient(160deg, #fbf6ea, #e7dcc6);
+  box-shadow:
+    0 16px 38px #00000073,
+    0 2px 6px #00000059,
+    inset 0 1px #ffffffb3;
+  rotate: -4deg;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.12rem;
+  cursor: pointer;
+  color: #a07c41;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 0.6rem;
+  transition:
+    opacity 0.5s var(--ease),
+    visibility 0.5s,
+    translate 0.5s var(--ease),
+    rotate 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.adder-shot {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed #b99a62;
+  border-radius: 0.22rem;
+  background: radial-gradient(circle at 50% 40%, #fff9ea, #efe3c8);
+}
+.adder-shot svg {
+  width: 1.6rem;
+  color: #a98645;
+  transition: scale 0.3s var(--ease);
+}
+.adder-note {
+  font-family:
+    Long Cang,
+    Pinyon Script,
+    cursive;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  text-align: center;
+  color: #43331f;
+  padding-bottom: 0.08rem;
+}
+
+/* 全屏：右下角的圆形图标按钮 */
+.screen-btn {
+  position: absolute;
+  z-index: 40;
+  right: var(--gutter);
+  bottom: var(--edge);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #f6efe4e6;
+  background: linear-gradient(#ffffff16, #ffffff08);
+  border: 1px solid #ffffff21;
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px #ffffff1f,
+    0 10px 28px #00000052;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s var(--ease),
+    visibility 0.5s,
+    color 0.25s,
+    background-color 0.25s,
+    translate 0.25s var(--ease);
+}
+.screen-btn:hover {
+  color: #fff;
+  background-color: #ffffff14;
+}
+.screen-btn:active {
+  translate: 0 1px;
+}
+.screen-btn:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+.screen-btn span {
+  display: inline-flex;
+  align-items: center;
+}
+.screen-btn .when-screen {
+  display: none;
+}
+.screen-btn[aria-pressed='true'] .when-window {
+  display: none;
+}
+.screen-btn[aria-pressed='true'] .when-screen {
+  display: inline-flex;
+}
+.screen-btn svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* 就绪后的显示与隐藏 */
+.stage[data-ui-stage][data-ready] .adder[data-ui-stage],
+.stage[data-ui-stage][data-ready] .screen-btn {
+  opacity: 1;
+  visibility: visible;
+}
+.stage[data-ui-stage][data-ready] .adder[data-ui-stage] {
+  translate: 0 0;
+}
+.stage[data-ui-stage][data-ready] .adder[data-ui-stage]:is(:hover, :focus-visible) {
+  rotate: 0deg;
+  translate: 0 -0.4rem;
+  box-shadow:
+    0 22px 44px #00000080,
+    0 4px 10px #00000066,
+    0 0 26px color-mix(in srgb, var(--gold) 26%, transparent),
+    inset 0 1px #ffffffb3;
+}
+.stage[data-ui-stage][data-ready] .adder[data-ui-stage]:hover .adder-shot svg {
+  scale: 1.12;
+}
+.stage[data-ui-stage][data-ready] .adder[data-ui-stage]:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+.stage[data-ui-stage][data-focus] .adder[data-ui-stage],
+.stage[data-ui-stage][data-focus] .screen-btn,
+.stage[data-ui-stage][data-clean] .adder[data-ui-stage],
+.stage[data-ui-stage][data-clean] .screen-btn,
+.stage[data-ui-stage][data-ready][data-opening] .adder[data-ui-stage],
+.stage[data-ui-stage][data-ready][data-opening] .screen-btn,
+.stage[data-theming][data-ready] .adder[data-ui-stage],
+.stage[data-theming][data-ready] .screen-btn {
   opacity: 0;
   visibility: hidden;
 }
@@ -985,9 +1204,18 @@ xmas-tree[data-theme='custom'] .theme-panel .scenes {
     bottom: auto;
   }
   .dock[data-ui-stage] {
-    right: var(--gutter);
+    right: calc(var(--gutter) + 3.2rem);
     bottom: 1rem;
     left: var(--gutter);
+  }
+  .screen-btn {
+    bottom: 1rem;
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .adder[data-ui-stage] {
+    bottom: calc(1rem + var(--dock) + 0.75rem);
+    width: 5.2rem;
   }
   .corner[data-ui-stage] {
     top: 12.5rem;
@@ -1197,290 +1425,4 @@ xmas-tree[data-theme='custom'] .theme-panel .scenes {
 }
 xmas-tree[data-hand='loading'] .toolbar > [data-action='gesture'] {
   animation: breathe 1.4s var(--ease) infinite;
-}
-
-/* ───────────────────────── 展示模式：星河 / 贺卡 ───────────────────────── */
-.view-switch {
-  position: absolute;
-  z-index: 46;
-  top: 1.1rem;
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  gap: 0.16rem;
-  padding: 0.22rem;
-  border: 1px solid #ffffff2b;
-  border-radius: 999px;
-  background: linear-gradient(#0a1622d9, #06101ad9);
-  box-shadow:
-    inset 0 1px #ffffff26,
-    0 10px 34px #0007;
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: auto;
-  transition:
-    opacity 0.5s var(--ease),
-    visibility 0.5s;
-}
-.stage[data-ui-stage][data-ready] .view-switch {
-  opacity: 1;
-  visibility: visible;
-}
-.view-switch button {
-  appearance: none;
-  border: 0;
-  border-radius: 999px;
-  padding: 0.5rem 0.95rem;
-  color: #f4ebd9b8;
-  background: transparent;
-  font: 500 0.7rem/1 var(--font);
-  letter-spacing: 0.14em;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    color 0.25s,
-    background 0.25s,
-    box-shadow 0.25s;
-}
-.view-switch button:hover {
-  color: #fff;
-}
-.view-switch button[aria-pressed='true'] {
-  color: #1b140b;
-  background: linear-gradient(#fff4d3, #e5bd75);
-  box-shadow:
-    inset 0 1px #ffffffc4,
-    0 2px 14px #e5bd7559;
-}
-.view-switch button:focus-visible {
-  outline: 1px solid var(--gold);
-  outline-offset: 2px;
-}
-
-.postcard {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: none;
-  overflow: hidden;
-  background: #020b16;
-  pointer-events: none;
-}
-xmas-tree[data-view='card'] .postcard {
-  display: block;
-  animation: postcard-in 0.9s var(--ease) both;
-}
-@keyframes postcard-in {
-  0% {
-    opacity: 0;
-    filter: saturate(0.8) brightness(0.78);
-  }
-}
-.postcard-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.postcard-copy {
-  position: absolute;
-  z-index: 2;
-  top: 27vh;
-  left: 3%;
-  width: 29.5%;
-  text-align: center;
-  color: #f5ddb0;
-  pointer-events: none;
-}
-.postcard-rule {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.45rem, 0.85vw, 0.8rem);
-  color: #efd59a;
-  opacity: 0.9;
-}
-.postcard-rule span {
-  flex: 0 1 clamp(3rem, 8.8vw, 8.8rem);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(242, 217, 160, 0.72));
-}
-.postcard-rule span:last-child {
-  rotate: 180deg;
-}
-.postcard-rule svg {
-  flex: none;
-  width: clamp(0.65rem, 1.05vw, 0.95rem);
-  height: auto;
-  fill: currentColor;
-  filter: drop-shadow(0 0 7px rgba(246, 212, 140, 0.55));
-}
-.postcard-kicker {
-  margin: clamp(0.4rem, 1vh, 0.72rem) 0 0;
-  padding-left: 0.36em;
-  color: #f2d6a0;
-  font-family: Georgia, 'Times New Roman', 'Oct Han', serif;
-  font-size: clamp(0.72rem, min(1.43vw, 2.5vh), 1.34rem);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0.36em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 10px #000c;
-}
-.postcard-dear {
-  margin: clamp(0.55rem, 1.85vh, 1.2rem) 0 0;
-  margin-left: 0.06em;
-  font-family: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Oct Han', serif;
-  font-size: clamp(2.9rem, min(5.15vw, 9.05vh), 5.35rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: 0.06em;
-  color: #f3d687;
-  background: linear-gradient(180deg, #fffad5 0%, #ffe291 32%, #f2c15d 55%, #d4a046 72%, #f5d481 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 16px rgba(255, 196, 93, 0.12));
-}
-.postcard-wish {
-  margin: clamp(0.28rem, 1vh, 0.65rem) 0 0;
-  font-family: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Oct Han', serif;
-  font-size: clamp(1.4rem, min(2.6vw, 4.5vh), 2.65rem);
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: 0.1em;
-  color: #f3ecd9;
-  text-shadow: 0 2px 18px #000d;
-}
-.postcard-divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  width: clamp(6rem, 17vw, 16rem);
-  margin: clamp(0.45rem, 1.15vh, 0.85rem) auto clamp(0.65rem, 1.65vh, 1.1rem);
-  color: #e0be7d;
-  opacity: 0.58;
-}
-.postcard-divider span {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, currentColor);
-}
-.postcard-divider span:last-child {
-  rotate: 180deg;
-}
-.postcard-divider i {
-  flex: none;
-  width: 0.3rem;
-  height: 0.3rem;
-  rotate: 45deg;
-  background: currentColor;
-  box-shadow: 0 0 7px rgba(240, 205, 137, 0.62);
-}
-.postcard-note {
-  max-width: 34em;
-  margin: 0 auto;
-  color: rgba(202, 223, 240, 0.89);
-  font-family: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Oct Han', serif;
-  font-size: clamp(1rem, min(2.15vw, 3.75vh), 2.2rem);
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0.075em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78);
-}
-
-xmas-tree[data-view='card'] > :is(.canvas, .star, .frame, .top, .intro, .corner, .cursor, .dock, .drop) {
-  display: none !important;
-}
-.postcard-bar {
-  position: absolute;
-  z-index: 36;
-  left: 50%;
-  bottom: var(--edge);
-  translate: -50% 0;
-  display: none;
-  align-items: center;
-  gap: 0.4rem;
-  pointer-events: auto;
-  opacity: 0.8;
-  transition: opacity 0.3s;
-}
-xmas-tree[data-view='card'] .postcard-bar {
-  display: flex;
-}
-.postcard-bar:hover,
-.postcard-bar:focus-within {
-  opacity: 1;
-}
-.stage[data-ui-stage][data-clean] .view-switch,
-.stage[data-ui-stage][data-clean] .postcard-bar {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-@media (hover: none) {
-  .postcard-bar {
-    opacity: 0.94;
-  }
-}
-
-@media (max-aspect-ratio: 4 / 5) {
-  .postcard-copy {
-    top: 5.2vh;
-    left: 6vw;
-    width: 88vw;
-  }
-  .postcard-rule span {
-    flex: none;
-    width: clamp(2.4rem, 13vw, 5.2rem);
-  }
-  .postcard-rule svg {
-    width: clamp(0.62rem, 2.4vw, 0.9rem);
-  }
-  .postcard-kicker {
-    margin-top: 0.55rem;
-    font-size: clamp(0.66rem, min(2.9vw, 1.5vh), 0.98rem);
-    letter-spacing: 0.27em;
-  }
-  .postcard-dear {
-    margin-top: 0.45rem;
-    font-size: clamp(2.55rem, min(11vw, 5.7vh), 4.6rem);
-  }
-  .postcard-wish {
-    margin-top: 0.15rem;
-    font-size: clamp(1.25rem, min(5.4vw, 2.85vh), 2rem);
-  }
-  .postcard-divider {
-    width: clamp(5rem, 24vw, 10rem);
-    margin: 0.35rem auto 0.4rem;
-  }
-  .postcard-note {
-    max-width: 26em;
-    font-size: clamp(0.94rem, min(4vw, 2.1vh), 1.35rem);
-    line-height: 1.45;
-  }
-  .view-switch {
-    top: auto;
-    bottom: calc(var(--edge) + var(--dock) + 0.65rem);
-  }
-  xmas-tree[data-view='card'] .view-switch {
-    bottom: calc(var(--edge) + 3.6rem);
-  }
-  .postcard-bar {
-    gap: 0.3rem;
-    max-width: calc(100vw - 2 * var(--edge));
-  }
-  .postcard-bar .pill {
-    min-height: 2.45rem;
-    padding: 0 0.8rem;
-    font-size: 0.8rem;
-  }
 }

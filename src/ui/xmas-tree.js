@@ -1,7 +1,7 @@
 // <xmas-tree>：把舞台、渲染器、照片、声音、手势和按钮接在一起。界面的样子全由元素上的 data-* 属性决定，样式在 styles/app.css
 import { loadCardFonts, setCardColors } from '../photos/card-face.js';
 import { Gallery } from '../photos/gallery.js';
-import { deleteTrack, loadTrack, saveTrack, toPhoto } from '../photos/storage.js';
+import { toPhoto } from '../photos/storage.js';
 import { FLAMES } from '../scene/decor.js';
 import { clamp01, smooth } from '../scene/math.js';
 import { createParticles } from '../scene/particles.js';
@@ -65,7 +65,6 @@ export class XmasTree extends HTMLElement {
   }
 
   async connectedCallback() {
-    this.#showCountdown();
     this.#canvas = this.querySelector('[data-tree-canvas]');
     if (!this.#canvas) return;
     const fonts = loadCardFonts().catch(() => {});
@@ -88,13 +87,6 @@ export class XmasTree extends HTMLElement {
     }
     this.dataset.ready = '';
     gallery.enqueue(() => fonts.then(() => gallery.restore()));
-    try {
-      const track = await loadTrack();
-      if (track) await this.#sound.setTrack(track);
-      this.toggleAttribute('data-track', this.#sound.custom);
-    } catch {
-      // 存着的音乐读不出来就用八音盒
-    }
   }
 
   disconnectedCallback() {
@@ -134,7 +126,7 @@ export class XmasTree extends HTMLElement {
     );
     caption?.addEventListener('keydown', (event) => event.key === 'Enter' && caption.blur(), { signal });
 
-    for (const input of this.querySelectorAll('[data-upload-input], [data-music-input]'))
+    for (const input of this.querySelectorAll('[data-upload-input]'))
       input.addEventListener(
         'change',
         () => {
@@ -187,11 +179,6 @@ export class XmasTree extends HTMLElement {
   #tick = (time) => {
     const seconds = Math.min((time - this.#lastTime) / 1000, 0.05);
     this.#lastTime = time;
-    // 贺卡模式有自己的画布；原树停在这一帧，切回来时从原处接着转
-    if (this.dataset.view === 'card') {
-      this.#animation = requestAnimationFrame(this.#tick);
-      return;
-    }
     this.#followHand(time);
     this.#stage.beat(this.#sound.level());
     this.#stage.step(seconds);
@@ -276,7 +263,8 @@ export class XmasTree extends HTMLElement {
     const at = this.#pointer.hovering && this.#stage.focused < 0 ? this.#toPixels(this.#pointer.hovering) : null;
     const index = at ? this.#stage.hit(...at) : -1;
     this.#stage.point(index);
-    this.toggleAttribute('data-hot', index >= 0 || (at !== null && this.#onStar(at)));
+    const hot = index >= 0 || (at !== null && (this.#onStar(at) || (this.#stage.mode === 'tree' && this.#stage.hitsTree(...at))));
+    this.toggleAttribute('data-hot', hot);
   }
 
   #tap(at) {
@@ -284,15 +272,18 @@ export class XmasTree extends HTMLElement {
     if (!at) return;
     const pixels = this.#toPixels(at);
     const index = this.#stage.hit(...pixels);
-    if (index >= 0) this.#pickUp(index);
-    else if (this.#onStar(pixels)) this.#sparkle();
+    if (index >= 0) return this.#pickUp(index);
+    // 散开以后点一下画面聚回；聚着的时候点树身散开，点树顶的星洒金粉
+    if (this.#stage.mode === 'galaxy') return this.#toggleMode();
+    if (this.#onStar(pixels)) return this.#sparkle();
+    if (this.#stage.hitsTree(...pixels)) this.#toggleMode();
   }
 
   #keydown(event) {
     if (!('ready' in this.dataset) || event.target instanceof HTMLInputElement) return;
     if (event.key === 'Escape') this.#putBack();
     else if (event.key === 'h' || event.key === 'H') this.#toggleClean();
-    else if (event.key === ' ' && this.dataset.view !== 'card' && !(event.target instanceof HTMLButtonElement)) {
+    else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
       this.#toggleMode();
     } else if (event.key === 'ArrowLeft') this.#stage.nudge(-1.2);
@@ -301,15 +292,12 @@ export class XmasTree extends HTMLElement {
 
   // 按钮
 
-  /** data-action 对应的动作；分享链接、分享文件与祝福语在 runtime.js */
+  /** data-action 对应的动作；祝福语在 runtime.js */
   #actions = {
     mode: () => this.#toggleMode(),
     upload: () => this.querySelector('[data-upload-input]').click(),
     gesture: () => this.#toggleHand(),
     music: () => this.#toggleMusic(),
-    effects: () => this.#toggleEffects(),
-    track: () => this.querySelector('[data-music-input]').click(),
-    'default-track': () => this.#restoreTrack(),
     fullscreen: () => this.#toggleFullscreen(),
     clean: () => this.#toggleClean(),
     lens: () => this.#toggleLens(),
@@ -334,15 +322,6 @@ export class XmasTree extends HTMLElement {
     this.dataset.notice = '';
     clearTimeout(this.#noticeTimer);
     if (!keep) this.#noticeTimer = setTimeout(() => delete this.dataset.notice, NOTICE_MS);
-  }
-
-  /** 12 月里显示离圣诞还有几天 */
-  #showCountdown() {
-    const label = this.querySelector('[data-countdown]');
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const days = Math.round((new Date(now.getFullYear(), 11, 25) - today) / 86400000);
-    if (label && days >= 0 && days <= 31) label.textContent = days === 0 ? '圣诞快乐' : `还有 ${days} 天`;
   }
 
   async #toggleFullscreen() {
@@ -412,11 +391,9 @@ export class XmasTree extends HTMLElement {
     if (layer !== undefined) this.#gallery.enqueue(() => this.#gallery.remove(layer));
   }
 
-  /** 收下选中或拖进来的文件：音乐换成背景音乐，照片和视频挂上树 */
+  /** 收下选中或拖进来的文件：照片和视频挂上树 */
   #receive(files) {
     this.#gallery.enqueue(async () => {
-      const music = files.filter((file) => file.type.startsWith('audio/')).at(-1);
-      if (music) await this.#changeTrack(music);
       const pictures = files.filter((file) => /^(image|video)\//.test(file.type));
       if (pictures.length) await this.#hang(pictures);
     });
@@ -443,26 +420,7 @@ export class XmasTree extends HTMLElement {
     this.#notify([MESSAGES.added(hung), tooLarge || full].filter(Boolean).join('，'));
   }
 
-  // 声音
-
-  async #changeTrack(file) {
-    if (!/\.(mp3|m4a|aac|wav)$/i.test(file.name) && !/^audio\/(mpeg|mp3|mp4|x-m4a|aac|wav|x-wav|wave)$/i.test(file.type)) return this.#notify(MESSAGES.musicFormat);
-    try {
-      await this.#sound.setTrack(file);
-    } catch {
-      return this.#notify(MESSAGES.musicUnreadable);
-    }
-    saveTrack(file).catch(() => {});
-    this.dataset.track = '';
-    await this.#playTrack(MESSAGES.music);
-  }
-
-  async #restoreTrack() {
-    await this.#sound.clearTrack();
-    deleteTrack().catch(() => {});
-    delete this.dataset.track;
-    await this.#playTrack(MESSAGES.musicDefault);
-  }
+  // 声音：八音盒的默认曲目，点右上角的音符开关
 
   async #startMusic() {
     await this.#sound.start();
@@ -470,27 +428,11 @@ export class XmasTree extends HTMLElement {
     this.#press('music', true);
   }
 
-  async #playTrack(message) {
-    try {
-      await this.#startMusic();
-      this.#notify(message);
-    } catch {
-      this.#press('music', false);
-      this.#notify(MESSAGES.musicBlocked);
-    }
-  }
-
   async #toggleMusic() {
     if (this.#sound.playing) {
       this.#sound.stop();
       this.#press('music', false);
-    } else await this.#startMusic().catch(() => {});
-  }
-
-  async #toggleEffects() {
-    const on = !this.#sound.effects;
-    this.#press('effects', on);
-    await this.#sound.setEffects(on).catch(() => {});
+    } else await this.#startMusic().catch(() => this.#notify(MESSAGES.musicBlocked));
   }
 
   // 手势
