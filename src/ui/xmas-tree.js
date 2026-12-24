@@ -1,5 +1,5 @@
 // <xmas-tree>：把舞台、渲染器、照片、声音、手势和按钮接在一起。界面的样子全由元素上的 data-* 属性决定，样式在 styles/app.css
-import { loadCardFonts, setCardColors } from '../photos/card-face.js';
+import { setCardColors } from '../photos/card-face.js';
 import { Gallery } from '../photos/gallery.js';
 import { FLAMES } from '../scene/decor.js';
 import { clamp01, smooth } from '../scene/math.js';
@@ -65,7 +65,6 @@ export class XmasTree extends HTMLElement {
   async connectedCallback() {
     this.#canvas = this.querySelector('[data-tree-canvas]');
     if (!this.#canvas) return;
-    const fonts = loadCardFonts().catch(() => {});
     this.#renderer = await Renderer.create(this.#canvas, createParticles(this.#detail.density, FLAMES));
     if (!this.#renderer) {
       this.dataset.fallback = '';
@@ -84,7 +83,8 @@ export class XmasTree extends HTMLElement {
       this.addEventListener('xmas-opening-end', () => (this.#stage.hold = false), { once: true });
     }
     this.dataset.ready = '';
-    gallery.enqueue(() => fonts.then(() => gallery.restore()));
+    // 不等字体：内置照片要先挂上树，字体晚到也不耽误照片显示
+    gallery.enqueue(() => gallery.restore());
   }
 
   disconnectedCallback() {

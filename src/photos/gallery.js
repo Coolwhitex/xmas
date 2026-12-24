@@ -10,6 +10,28 @@ const discard = (face) => {
   if (face.image instanceof ImageBitmap) face.image.close();
 };
 
+/** 把图片解成 canvas 画得上的位图；老浏览器没有 createImageBitmap 时退回 <img> */
+async function decodeImage(blob) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob);
+    } catch {
+      // 退回 <img>
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = url;
+    if (typeof image.decode === 'function') await image.decode();
+    else if (!image.complete) await new Promise((ok, fail) => ((image.onload = ok), (image.onerror = fail)));
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export class Gallery {
   #stage;
   #renderer;
@@ -175,7 +197,7 @@ export class Gallery {
     await loadHandwriting(caption);
     const video = card.kind === 'video' && this.#videos.get(card.layer);
     if (video) return videoFace(video, caption);
-    const image = await createImageBitmap(blob);
+    const image = await decodeImage(blob);
     return { kind: 'photo', image, width: image.width, height: image.height, caption, video: false };
   }
 

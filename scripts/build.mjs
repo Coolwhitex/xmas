@@ -83,7 +83,8 @@ function page(offline) {
   const parts = {
     styles: `<style>${css}</style>`,
     gesture: script(JSON.stringify({ imports: { '@xmas/gesture': place('hand/gesture.js', gesture) } }), ' type="importmap"'),
-    photos: script(`globalThis.__xmasPhotos=${JSON.stringify(SEED_PHOTOS.map(([name, bytes]) => place(name, bytes)))}`),
+    // 照片直接内嵌进页面（data URL）：手机网络不稳、或不支持某些图片接口时也一定挂得上树
+    photos: script(`globalThis.__xmasPhotos=${JSON.stringify(SEED_PHOTOS.map(([name, bytes]) => embedded(name, bytes)))}`),
     main: script(main, ' type="module"'),
     hand: handAssets(offline),
     // 分享文件时靠这个标签找到插入礼物的位置，写法与 runtime.js 的 RUNTIME 一致
