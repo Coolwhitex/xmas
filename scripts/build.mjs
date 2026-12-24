@@ -30,8 +30,8 @@ const hosted = (name, bytes) => {
   const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
   const file = `${basename(name, extension)}.${hash}${extension}`;
   writeFileSync(join(ASSETS, file), bytes);
-  // 相对路径：根路径部署与 GitHub Pages 的 /仓库名/ 子路径都能取到
-  return `assets/${file}`;
+  // 相对路径：根路径部署与 GitHub Pages 的 /仓库名/ 子路径都能取到；importmap 只认带 ./ 的相对地址
+  return `./assets/${file}`;
 };
 const embedded = (name, bytes) => `data:${MIME[extname(name)]};base64,${bytes.toString('base64')}`;
 
